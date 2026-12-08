@@ -54,7 +54,7 @@ nav button.on{color:#111}
 label{display:block;font-size:12.5px;color:var(--mu);margin:0 0 5px 2px}
 input,select{width:100%;height:46px;border-radius:14px;border:0;background:#fff;color:var(--tx);font:500 16px inherit;font-family:inherit;padding:0 14px;outline:0;-webkit-appearance:none;appearance:none}
 .card input,.card select{border:1px solid var(--ln)}
-#sheet input{background:var(--sf)}
+#sheet input,#sheet select{background-color:var(--sf)}
 input:focus,select:focus{border-color:#111}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 .f{margin-bottom:10px}
@@ -97,6 +97,13 @@ body.open #sheet{transform:none}body.open #sheetbg{opacity:1;pointer-events:auto
 .row button.qa{width:36px;height:36px;border-radius:50%;background:#111;color:#fff;font-size:22px;display:grid;place-items:center;padding:0;flex:none}
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--tx);margin:2px 0 14px}
 .chk input{width:20px;height:20px;padding:0;border-radius:6px;accent-color:#111;-webkit-appearance:auto;appearance:auto}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b8b92' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:36px}
+#sheet{max-height:92dvh;overflow-y:auto}
+.choice{display:block;width:100%;text-align:left;border:0;background:var(--sf);border-radius:18px;padding:16px;margin-bottom:10px;font-family:inherit;color:var(--tx)}
+.choice b{display:block;font-size:17px;font-weight:650}.choice span{display:block;font-size:13px;color:var(--mu);margin-top:3px}
+.seg{display:flex;background:var(--sf);border-radius:14px;padding:3px;margin-bottom:14px}
+.seg button{flex:1;border:0;background:none;border-radius:11px;height:36px;font:600 14px inherit;font-family:inherit;color:var(--mu)}
+.seg button.on{background:#fff;color:#111;box-shadow:0 1px 3px rgba(0,0,0,.12)}
 </style>
 </head>
 <body>
@@ -113,14 +120,27 @@ body.open #sheet{transform:none}body.open #sheetbg{opacity:1;pointer-events:auto
 </div>
 <div id="sheetbg" data-a="close"></div>
 <div id="sheet">
-  <h2 id="s-title" style="margin-bottom:12px">Add food entry</h2>
-  <div class="chips" id="chips"></div>
-  <div class="f"><label>Food name</label><input id="f-name" placeholder="e.g. Rice and chicken"></div>
-  <div class="g2"><div><label>Calories</label><input id="f-kcal" type="number" inputmode="decimal" placeholder="kcal"></div>
-  <div><label>Protein (g)</label><input id="f-prot" type="number" inputmode="decimal" placeholder="g"></div></div>
-  <label class="chk" id="s-saverow"><input type="checkbox" id="f-save">Also save to Saved foods</label>
+  <h2 id="s-title" style="margin-bottom:12px">Add food</h2>
+  <div id="sec-choose">
+    <button class="choice" data-a="sv" data-v="new"><b>New food</b><span>Type in the calories and protein yourself</span></button>
+    <button class="choice" data-a="sv" data-v="saved"><b>Saved food</b><span>Pick from your list and enter the amount</span></button>
+  </div>
+  <div class="seg" id="seg"><button data-a="sv" data-v="new">New food</button><button data-a="sv" data-v="saved">Saved food</button></div>
+  <div id="sec-saved">
+    <div class="f"><label>Food</label><select id="s-food"></select></div>
+    <div class="f"><label id="l-samt">Amount</label><input id="s-amt" type="number" inputmode="decimal"></div>
+    <div class="pill" id="s-prev" style="margin-bottom:12px"></div>
+  </div>
+  <div id="sec-new">
+    <div class="f"><label>Food name</label><input id="f-name" placeholder="e.g. Rice and chicken"></div>
+    <div class="g2"><div><label id="l-kcal">Calories</label><input id="f-kcal" type="number" inputmode="decimal" placeholder="kcal"></div>
+    <div><label id="l-prot">Protein (g)</label><input id="f-prot" type="number" inputmode="decimal" placeholder="g"></div></div>
+    <label class="chk" id="s-saverow"><input type="checkbox" id="f-save">Also save to Saved foods</label>
+    <div class="f" id="u-row"><label>Measured in</label><select id="f-unit"><option value="each">1 item</option><option value="g">Grams (g)</option><option value="ml">Millilitres (ml)</option></select></div>
+    <div class="f" id="a-row"><label id="l-amt">Amount</label><input id="f-amt" type="number" inputmode="decimal"></div>
+  </div>
   <button class="btn alt" id="s-del" data-a="sdel" style="color:#d9381e;margin-bottom:10px;display:none">Delete</button>
-  <div class="btns"><button class="btn alt" data-a="close">Cancel</button><button class="btn" id="s-ok" data-a="save">Add</button></div>
+  <div class="btns" id="s-btns"><button class="btn alt" data-a="close">Cancel</button><button class="btn" id="s-ok" data-a="save">Add</button></div>
 </div>
 
 <script>
@@ -129,7 +149,7 @@ const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const addDays=(s,n)=>{const d=new Date(s+'T12:00:00');d.setDate(d.getDate()+n);return iso(d)};
 const daysBetween=(a,b)=>Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R=Math.round,fmt=n=>R(n).toLocaleString();
+const R=Math.round,r1=n=>Math.round(n*10)/10,per=u=>u==='each'?1:100,unitLabel=u=>u==='g'?'100 g':u==='ml'?'100 ml':'1 item',amtLabel=u=>u==='g'?'Amount (grams)':u==='ml'?'Amount (millilitres)':'How many items',amtText=e=>e.unit==='g'||e.unit==='ml'?e.amount+' '+e.unit:e.amount+(e.amount==1?' item':' items'),fmt=n=>R(n).toLocaleString();
 
 /* ---------- IndexedDB ---------- */
 let db;
@@ -144,7 +164,7 @@ const req=(s,m,fn)=>new Promise((res,rej)=>{const t=db.transaction(s,m),r=fn(t.o
 const getAll=s=>req(s,'readonly',o=>o.getAll()),put=(s,v)=>req(s,'readwrite',o=>o.put(v)),del=(s,k)=>req(s,'readwrite',o=>o.delete(k));
 
 /* ---------- State ---------- */
-const DEF={kcal:2200,protein:140,mode:'cut',lastAdjust:null,log:[],profile:{sex:'m',age:25,h:170,w:70,act:1.55}};
+const DEF={kcal:2200,protein:140,mode:'cut',lastAdjust:null,target:null,log:[],profile:{sex:'m',age:25,h:170,w:70,act:1.55}};
 const S={foods:[],sheet:null,tab:'today',cal:iso(new Date()).slice(0,7),date:iso(new Date()),entries:[],weights:[],cfg:DEF,calc:null,status:null,flash:null};
 const saveCfg=()=>put('kv',{k:'cfg',v:S.cfg});
 async function load(){
@@ -209,27 +229,48 @@ function viewToday(){
  h+=`<div class="card">${ring(kc,c.kcal,pc,c.protein)}
  <div class="legend"><div><small><i style="background:var(--cal2)"></i>Calories</small><p>${fmt(kc)} <em>/ ${fmt(c.kcal)}</em></p></div>
  <div><small><i style="background:var(--pro2)"></i>Protein</small><p>${fmt(pc)}<em> / ${fmt(c.protein)} g</em></p></div></div></div>`;
- h+=`<div class="card"><h2>Logged food <span style="font-weight:400">· tap to edit</span></h2>`+(es.length?es.map(e=>`<div class="row"><div class="tap" data-a="editentry" data-id="${e.id}"><b>${esc(e.name||'Quick add')}</b><span>${fmt(e.protein)} g protein</span></div><div class="k">${fmt(e.kcal)}</div><button class="bm ${S.foods.some(f=>f.name===e.name&&f.kcal===e.kcal&&f.protein===e.protein)?'on':''}" data-a="savefood" data-id="${e.id}" aria-label="Save to saved foods"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><button data-a="del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join(''):`<p class="empty">Nothing logged yet. Tap + to add your first meal.</p>`)+`</div>`;
+ h+=`<div class="card"><h2>Logged food <span style="font-weight:400">· tap to edit</span></h2>`+(es.length?es.map(e=>`<div class="row"><div class="tap" data-a="editentry" data-id="${e.id}"><b>${esc(e.name||'Quick add')}</b><span>${e.amount>0?amtText(e)+' · ':''}${fmt(e.protein)} g protein</span></div><div class="k">${fmt(e.kcal)}</div><button class="bm ${S.foods.some(f=>f.id===e.foodId||(e.name&&f.name===e.name))?'on':''}" data-a="savefood" data-id="${e.id}" aria-label="Save to saved foods"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><button data-a="del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join(''):`<p class="empty">Nothing logged yet. Tap + to add your first meal.</p>`)+`</div>`;
  return h;
 }
 function chart(){
  const ws=S.weights.slice(-30);if(ws.length<2)return`<p class="empty">Log at least two weigh-ins to see your trend.</p>`;
- const W=320,H=150,p=14,vals=ws.map(w=>w.kg),mn=Math.min(...vals)-.4,mx=Math.max(...vals)+.4,t0=ws[0].date,span=Math.max(daysBetween(t0,ws[ws.length-1].date),1);
+ const W=320,H=160,p=14,tg=S.cfg.target,vals=ws.map(w=>w.kg);let mn=Math.min(...vals)-.4,mx=Math.max(...vals)+.4;
+ if(tg){mn=Math.min(mn,tg-.4);mx=Math.max(mx,tg+.4)}
+ const t0=ws[0].date,span=Math.max(daysBetween(t0,ws[ws.length-1].date),1);
  const x=w=>p+daysBetween(t0,w.date)/span*(W-2*p),y=v=>H-p-(v-mn)/(mx-mn)*(H-2*p);
  const sm=ws.map(w=>{const g=ws.filter(o=>{const d=daysBetween(o.date,w.date);return d>=0&&d<7});return{date:w.date,kg:g.reduce((s,o)=>s+o.kg,0)/g.length}});
  const path=sm.map((w,i)=>(i?'L':'M')+x(w).toFixed(1)+' '+y(w.kg).toFixed(1)).join(' ');
- return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><defs><linearGradient id="gw" x1="0" x2="1"><stop offset="0" stop-color="var(--pro1)"/><stop offset="1" stop-color="var(--pro2)"/></linearGradient></defs>
- <text x="${p}" y="12" fill="#8b8b92" font-size="10">${mx.toFixed(1)} kg</text><text x="${p}" y="${H-2}" fill="#8b8b92" font-size="10">${mn.toFixed(1)} kg</text>
+ return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block">
+ <text x="${p}" y="10" fill="#8b8b92" font-size="10">${mx.toFixed(1)} kg</text><text x="${p}" y="${H-2}" fill="#8b8b92" font-size="10">${mn.toFixed(1)} kg</text>
+ ${tg?`<line x1="${p}" x2="${W-p}" y1="${y(tg).toFixed(1)}" y2="${y(tg).toFixed(1)}" stroke="#111" stroke-width="1.2" stroke-dasharray="4 4"/><text x="${W-p}" y="${(y(tg)-5).toFixed(1)}" text-anchor="end" fill="#111" font-size="10" font-weight="600">Target ${tg} kg</text>`:''}
  ${ws.map(w=>`<circle cx="${x(w).toFixed(1)}" cy="${y(w.kg).toFixed(1)}" r="3" fill="#c4c4cc"/>`).join('')}
- <path d="${path}" fill="none" stroke="url(#gw)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+ <path d="${path}" fill="none" stroke="#2f6bff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+function weekKey(ds){const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)}
+function weekChart(){
+ const g={};S.weights.forEach(w=>{const k=weekKey(w.date);(g[k]=g[k]||[]).push(w.kg)});
+ const wk=Object.keys(g).sort().map(k=>({k,avg:g[k].reduce((a,b)=>a+b,0)/g[k].length}));
+ if(wk.length<2)return`<p class="empty">Weigh in during at least two different weeks to see weekly changes.</p>`;
+ const ch=wk.slice(1).map((w,i)=>({k:w.k,d:w.avg-wk[i].avg})).slice(-8),m=S.cfg.mode;
+ const W=320,H=170,top=22,bot=26,half=(H-top-bot)/2,mid=top+half,mx=Math.max(.5,...ch.map(c=>Math.abs(c.d))),slot=(W-20)/ch.length,bw=Math.min(28,slot-10);
+ let out=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block"><line x1="10" x2="${W-10}" y1="${mid}" y2="${mid}" stroke="#e6e6eb"/>`;
+ ch.forEach((c,i)=>{
+  const x=10+slot*i+(slot-bw)/2,h=Math.max(2,Math.abs(c.d)/mx*(half-6)),up=c.d>=0,y=up?mid-h:mid;
+  const good=m==='cut'?c.d<0:m==='bulk'?c.d>0:Math.abs(c.d)<.3,lab=(c.d>0?'+':'')+c.d.toFixed(1);
+  out+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw}" height="${h.toFixed(1)}" rx="4" fill="${good?'#2f6bff':'#d9381e'}"/>
+  <text x="${(x+bw/2).toFixed(1)}" y="${(up?y-4:y+h+11).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="600" fill="#111">${lab}</text>
+  <text x="${(x+bw/2).toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="9.5" fill="#8b8b92">${new Date(c.k+'T12:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'})}</text>`});
+ return out+'</svg>';
 }
 function viewWeight(){
- const ws=S.weights,t=iso(new Date()),last=ws[ws.length-1],cur=last?last.kg:'';
+ const ws=S.weights,t=iso(new Date()),last=ws[ws.length-1],cur=last?last.kg:'',tg=S.cfg.target;
  const old=ws.filter(w=>daysBetween(w.date,t)>=14).pop(),ch=last&&old?(last.kg-old.kg):null;
- const st=S.status||analyze(),c=S.cfg;
+ const st=S.status||analyze(),c=S.cfg,gap=last&&tg?last.kg-tg:null;
  let h=`<div class="head"><h1>Weight</h1></div>
  <div class="card"><div class="g2" style="grid-template-columns:1fr auto;align-items:end;margin:0"><div><label>Today's weight (kg)</label><input id="w-in" type="number" inputmode="decimal" step="0.1" value="${cur}" placeholder="kg"></div><button class="btn" style="width:90px;height:46px" data-a="logw">Log</button></div></div>
- <div class="card"><div class="stat"><div><small>Latest</small><p>${last?last.kg.toFixed(1)+' kg':'–'}</p></div><div><small>vs 2 weeks ago</small><p>${ch==null?'–':(ch>0?'+':'')+ch.toFixed(1)+' kg'}</p></div></div>${chart()}<p class="note">Dots are weigh-ins. The line is your 7-day average, which smooths out water and daily noise.</p></div>
+ <div class="card"><div class="stat"><div><small>Latest</small><p>${last?last.kg.toFixed(1)+' kg':'–'}</p></div><div><small>vs 2 weeks ago</small><p>${ch==null?'–':(ch>0?'+':'')+ch.toFixed(1)+' kg'}</p></div><div><small>To target</small><p>${gap==null?'–':Math.abs(gap)<.1?'Reached':Math.abs(gap).toFixed(1)+' kg'}</p></div></div>${chart()}<p class="note">Dots are weigh-ins. The blue line is your 7-day average${tg?', the dashed line is your target':''}.</p></div>
+ <div class="card"><h2>Weekly change</h2>${weekChart()}<p class="note">Change in your average weight compared with the week before. Blue bars move you the right way for your aim, red bars the wrong way.</p></div>
+ <div class="card"><h2>Target weight</h2><div class="g2" style="grid-template-columns:1fr auto;align-items:end;margin:0"><div><label>Target (kg)</label><input id="t-in" type="number" inputmode="decimal" step="0.1" value="${tg||''}" placeholder="e.g. 65"></div><button class="btn" style="width:90px;height:46px" data-a="savetarget">Save</button></div><p class="note">Leave it empty and tap Save to remove the target.</p></div>
  <div class="card"><h2>Smart goal · ${c.mode==='cut'?'Cutting':c.mode==='bulk'?'Bulking':'Maintaining'}</h2><div class="pill ${st.k==='warn'?'warn':st.k==='good'?'good':''}">${esc(st.m)}</div>
  <p class="note">Every 2 weeks the app compares your weekly average weight with how much you actually ate. If you're eating to your goal and still not moving, it changes your calories by 100–150. If you're not eating to your goal, it leaves the number alone.</p>
  ${c.log.length?`<div style="margin-top:10px">${c.log.map(l=>`<div class="row"><div><b>${fmt(l.from)} → ${fmt(l.to)} kcal</b><span>${l.d}</span></div></div>`).join('')}</div>`:''}</div>`;
@@ -256,20 +297,49 @@ function viewFoods(){
  const lbl=S.date===t?'Today':new Date(S.date+'T12:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
  const fs=[...S.foods].sort((a,b)=>a.name.localeCompare(b.name));
  return`<div class="head"><h1>Saved foods</h1><div class="nav"><button class="ib" data-a="newfood" aria-label="New saved food">+</button></div></div>
- <p class="note" style="margin:-6px 2px 14px">Tap + on a food to add it to ${lbl}. So far: ${fmt(kc)} kcal, ${fmt(pc)} g protein.</p>
- <div class="card">${fs.length?fs.map(f=>`<div class="row"><div class="tap" data-a="editfood" data-id="${f.id}"><b>${esc(f.name)}</b><span>${fmt(f.kcal)} kcal · ${fmt(f.protein)} g protein</span></div><button class="qa" data-a="qadd" data-id="${f.id}" aria-label="Add to log">+</button></div>`).join(''):`<p class="empty">No saved foods yet. Tap + above to create one, or tap the bookmark on any logged food to save it.</p>`}</div>`;
+ <p class="note" style="margin:-6px 2px 14px">Tap + on a food, enter the amount, and it's added to ${lbl}. So far: ${fmt(kc)} kcal, ${fmt(pc)} g protein.</p>
+ <div class="card">${fs.length?fs.map(f=>`<div class="row"><div class="tap" data-a="editfood" data-id="${f.id}"><b>${esc(f.name)}</b><span>${fmt(f.kcal)} kcal · ${fmt(f.protein)} g protein per ${unitLabel(f.unit||'each')}</span></div><button class="qa" data-a="qadd" data-id="${f.id}" aria-label="Add to log">+</button></div>`).join(''):`<p class="empty">No saved foods yet. Tap + above to create one, or tap the bookmark on any logged food to save it.</p>`}</div>`;
 }
-async function ensureFood(name,k,p){if(S.foods.some(f=>f.name===name&&f.kcal===k&&f.protein===p))return;await put('foods',{name,kcal:k,protein:p});S.foods=await getAll('foods')}
-function openSheet(mode,o){
- S.sheet={mode,id:o?o.id:null};const edit=!!o,fm=mode==='food';
- $('#s-title').textContent=(edit?'Edit ':fm?'New ':'Add ')+(fm?'saved food':'food entry');
- $('#f-name').value=o?o.name:'';$('#f-kcal').value=o?o.kcal:'';$('#f-prot').value=o?o.protein:'';$('#f-save').checked=false;
- $('#s-saverow').style.display=fm?'none':'flex';$('#s-del').style.display=edit?'block':'none';$('#s-ok').textContent=edit?'Save':'Add';
- let ch=[];
- if(!fm&&!edit){const seen=new Set();ch=[...S.foods,...[...S.entries].sort((a,b)=>b.ts-a.ts)].filter(e=>{if(!e.name)return false;const k=e.name+e.kcal+e.protein;if(seen.has(k))return false;seen.add(k);return true}).slice(0,8)}
- $('#chips').innerHTML=ch.map(e=>`<button class="chip" data-a="chip" data-n="${esc(e.name)}" data-k="${e.kcal}" data-p="${e.protein}">${esc(e.name)} · ${fmt(e.kcal)}</button>`).join('');
- $('#chips').style.display=ch.length?'flex':'none';
- document.body.classList.add('open');
+async function ensureFood(name,unit,k,p){
+ const f=S.foods.find(x=>x.name===name&&(x.unit||'each')===unit);if(f)return f.id;
+ const id=await put('foods',{name,unit,kcal:k,protein:p});S.foods=await getAll('foods');return id;
+}
+function syncSheet(){
+ const sh=S.sheet,fm=sh.mode==='food',v=sh.view,ed=!!sh.id,add=!fm&&!ed,sw=(id,on)=>{$(id).style.display=on?'':'none'};
+ sw('#sec-choose',v==='choose');sw('#seg',add&&v!=='choose');sw('#sec-saved',v==='saved');sw('#sec-new',v==='new');sw('#s-btns',v!=='choose');
+ $('#s-del').style.display=ed?'block':'none';
+ qa('#seg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
+ const showU=fm||(add&&sh.saveOn),showA=(add&&sh.saveOn)||(!fm&&ed&&!!sh.base);
+ sw('#s-saverow',add);sw('#u-row',showU);sw('#a-row',showA);
+ if(fm)$('#f-name').closest('.f').after($('#u-row'));else $('#s-saverow').after($('#u-row'));
+ const u=$('#f-unit').value;
+ $('#l-kcal').textContent=fm?'Calories per '+unitLabel(u):'Calories';
+ $('#l-prot').textContent=fm?'Protein (g) per '+unitLabel(u):'Protein (g)';
+ $('#l-amt').textContent=amtLabel(add?u:sh.unit);
+}
+function selFood(){return S.foods.find(f=>f.id==$('#s-food').value)}
+function preview(){
+ const f=selFood(),a=parseFloat($('#s-amt').value)||0;
+ $('#s-prev').textContent=f&&a>0?`${fmt(f.kcal*a/per(f.unit||'each'))} kcal · ${r1(f.protein*a/per(f.unit||'each'))} g protein`:'Choose a food and enter an amount.';
+}
+function onFoodChange(){
+ const f=selFood();
+ if(f){const u=f.unit||'each';$('#l-samt').textContent=amtLabel(u);$('#s-amt').value=u==='each'?1:100}
+ else{$('#l-samt').textContent='Amount';$('#s-amt').value=''}
+ preview();
+}
+function openSheet(mode,o,view,preId){
+ const fm=mode==='food';
+ S.sheet={mode,id:o?o.id:null,view:(fm||o)?'new':(view||'choose'),saveOn:false,base:(!fm&&o&&o.amount>0)?{k:o.kcal,p:o.protein,a:o.amount}:null,unit:(o&&o.unit)||'each'};
+ $('#s-title').textContent=fm?(o?'Edit saved food':'New saved food'):(o?'Edit food entry':'Add food');
+ $('#f-name').value=o?o.name:'';$('#f-kcal').value=o?o.kcal:'';$('#f-prot').value=o?o.protein:'';
+ $('#f-unit').value=fm?((o&&o.unit)||'each'):'each';$('#f-amt').value=S.sheet.base?o.amount:'';$('#f-save').checked=false;
+ const fs=[...S.foods].sort((a,b)=>a.name.localeCompare(b.name));
+ $('#s-food').innerHTML=fs.length?`<option value="">Choose a food…</option>`+fs.map(f=>`<option value="${f.id}">${esc(f.name)}</option>`).join(''):`<option value="">No saved foods yet</option>`;
+ if(preId)$('#s-food').value=preId;
+ $('#s-amt').value='';onFoodChange();
+ $('#s-ok').textContent=o?'Save':'Add';
+ syncSheet();document.body.classList.add('open');
 }
 const opt=(v,cur,l)=>`<option value="${v}" ${String(v)===String(cur)?'selected':''}>${l}</option>`;
 function viewBody(){
@@ -304,25 +374,45 @@ const A={
  newfood:()=>openSheet('food'),
  editentry:t=>{const o=S.entries.find(e=>e.id==t.dataset.id);if(o)openSheet('entry',o)},
  editfood:t=>{const o=S.foods.find(f=>f.id==t.dataset.id);if(o)openSheet('food',o)},
- chip:t=>{$('#f-name').value=t.dataset.n;$('#f-kcal').value=t.dataset.k;$('#f-prot').value=t.dataset.p},
+ sv:t=>{S.sheet.view=t.dataset.v;syncSheet()},
  close:()=>{document.body.classList.remove('open');document.activeElement.blur()},
  save:async()=>{
-  const name=$('#f-name').value.trim(),k=num('#f-kcal'),p=num('#f-prot'),sh=S.sheet,ws=$('#f-save').checked;
-  if(sh.mode==='food'){if(!name){$('#f-name').focus();return}
-   const o={name,kcal:k,protein:p};if(sh.id)o.id=sh.id;await put('foods',o);S.foods=await getAll('foods')}
-  else{if(!k&&!p){$('#f-kcal').focus();return}
-   if(ws&&!name){$('#f-name').focus();return}
-   const old=sh.id&&S.entries.find(e=>e.id===sh.id),o={date:old?old.date:S.date,name,kcal:k,protein:p,ts:old?old.ts:Date.now()};if(sh.id)o.id=sh.id;
-   await put('entries',o);S.entries=await getAll('entries');if(ws)await ensureFood(name,k,p)}
+  const sh=S.sheet;if(!sh)return;
+  if(sh.mode==='food'){
+   const name=$('#f-name').value.trim();if(!name){$('#f-name').focus();return}
+   const o={name,unit:$('#f-unit').value,kcal:num('#f-kcal'),protein:num('#f-prot')};if(sh.id)o.id=sh.id;
+   await put('foods',o);S.foods=await getAll('foods');
+  }else if(sh.view==='saved'){
+   const f=selFood(),a=num('#s-amt');
+   if(!f){$('#s-food').focus();return}if(a<=0){$('#s-amt').focus();return}
+   const u=f.unit||'each',m=a/per(u);
+   await put('entries',{date:S.date,name:f.name,kcal:R(f.kcal*m),protein:r1(f.protein*m),unit:u,amount:a,foodId:f.id,ts:Date.now()});
+   S.entries=await getAll('entries');
+  }else{
+   const name=$('#f-name').value.trim(),k=num('#f-kcal'),p=num('#f-prot');
+   if(!k&&!p){$('#f-kcal').focus();return}
+   const old=sh.id&&S.entries.find(e=>e.id===sh.id);let o;
+   if(old){o={...old,name,kcal:k,protein:p};if(sh.base)o.amount=num('#f-amt')||old.amount}
+   else{
+    o={date:S.date,name,kcal:k,protein:p,ts:Date.now()};
+    if(sh.saveOn){
+     if(!name){$('#f-name').focus();return}
+     const u=$('#f-unit').value;let a=num('#f-amt');if(!a&&u==='each')a=1;if(a<=0){$('#f-amt').focus();return}
+     const m=per(u)/a;o.unit=u;o.amount=a;o.foodId=await ensureFood(name,u,Math.round(k*m*100)/100,Math.round(p*m*100)/100);
+    }
+   }
+   await put('entries',o);S.entries=await getAll('entries');
+  }
   A.close();render()},
  sdel:async()=>{const sh=S.sheet;if(!sh||!sh.id)return;
   if(sh.mode==='food'){await del('foods',sh.id);S.foods=await getAll('foods')}else{await del('entries',sh.id);S.entries=await getAll('entries')}
   A.close();render()},
- savefood:async t=>{const e=S.entries.find(x=>x.id==t.dataset.id);if(!e)return;await ensureFood(e.name||`${R(e.kcal)} kcal meal`,e.kcal,e.protein);render()},
- qadd:async t=>{const f=S.foods.find(x=>x.id==t.dataset.id);if(!f)return;
-  await put('entries',{date:S.date,name:f.name,kcal:f.kcal,protein:f.protein,ts:Date.now()});S.entries=await getAll('entries');render();
-  const b=$(`[data-a="qadd"][data-id="${f.id}"]`);if(b){b.textContent='✓';setTimeout(()=>{b.textContent='+'},900)}},
+ savefood:async t=>{const e=S.entries.find(x=>x.id==t.dataset.id);if(!e)return;
+  const u=e.unit||'each',a=e.amount>0?e.amount:1,m=per(u)/a;
+  await ensureFood(e.name||`${R(e.kcal)} kcal meal`,u,Math.round(e.kcal*m*100)/100,Math.round(e.protein*m*100)/100);render()},
+ qadd:t=>openSheet('entry',null,'saved',t.dataset.id),
  del:async t=>{await del('entries',+t.dataset.id);S.entries=await getAll('entries');render()},
+ savetarget:async()=>{const v=parseFloat($('#t-in').value);S.cfg.target=v>20&&v<400?v:null;await saveCfg();render()},
  logw:async()=>{const kg=num('#w-in');if(kg<20||kg>400)return;await put('weights',{date:iso(new Date()),kg});
   S.weights=(await getAll('weights')).sort((a,b)=>a.date<b.date?-1:1);await check();render()},
  delw:async t=>{await del('weights',t.dataset.d);S.weights=(await getAll('weights')).sort((a,b)=>a.date<b.date?-1:1);S.status=analyze();render()},
@@ -334,6 +424,13 @@ const A={
   S.calc={bmr,tdee,kcal,pro:R(pr.w*(m==='cut'?2:1.8))};await saveCfg();render()},
  usegoals:async()=>{S.cfg.kcal=S.calc.kcal;S.cfg.protein=S.calc.pro;S.cfg.lastAdjust=iso(new Date());await saveCfg();S.tab='today';render()}
 };
+document.addEventListener('input',e=>{const id=e.target.id;
+ if(id==='s-amt')preview();
+ if(id==='f-amt'&&S.sheet&&S.sheet.base){const b=S.sheet.base,a=parseFloat(e.target.value)||0;$('#f-kcal').value=R(b.k*a/b.a);$('#f-prot').value=r1(b.p*a/b.a)}});
+document.addEventListener('change',e=>{const id=e.target.id;
+ if(id==='s-food')onFoodChange();
+ if(id==='f-unit'&&S.sheet)syncSheet();
+ if(id==='f-save'&&S.sheet){S.sheet.saveOn=e.target.checked;syncSheet()}});
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(t&&A[t.dataset.a])A[t.dataset.a](t)});
 
 /* ---------- Init ---------- */
