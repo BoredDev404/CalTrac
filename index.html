@@ -107,9 +107,9 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .ringwrap{cursor:pointer}
 .dots{display:flex;gap:5px;margin-top:9px}.dots i{width:5px;height:5px;border-radius:50%;background:#d6d6dc}.dots i.on{background:#111}
 .row.lg{gap:6px}
-.row .tap.one{display:flex;align-items:baseline;gap:6px}
-.row .tap.one b{min-width:0}
-.row .tap.one em{flex:none;font-style:normal;font-size:12px;color:var(--mu)}
+.row .tap.one{display:block;line-height:1.3;overflow-wrap:anywhere}
+.row .tap.one b{display:inline;white-space:normal;overflow:visible;text-overflow:clip}
+.row .tap.one em{font-style:normal;font-size:12px;color:var(--mu);margin-left:6px;white-space:nowrap}
 .row .c{flex:none;width:50px;text-align:right;font-size:16px;font-weight:650;font-variant-numeric:tabular-nums}
 .row .c.p{color:var(--pro1)}
 .row .c small{font-size:11px;font-weight:500;color:var(--mu);margin-left:1px}
@@ -117,7 +117,6 @@ select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/
 .row .act{width:26px;height:30px;padding:0;display:grid;place-items:center;font-size:22px;line-height:1}
 .row.hd{padding:0 0 7px;border-top:0}
 .row.hd div{font-size:11px;font-weight:600;color:var(--mu)}
-.row.tot div{font-weight:700;font-size:15px}
 .sl{margin-top:6px;border-radius:14px;background:#fff;border:1px solid var(--ln);max-height:178px;overflow-y:auto}
 .sl button{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;border-top:1px solid var(--ln);background:none;padding:12px 14px;font:500 15px inherit;font-family:inherit;color:var(--tx);text-align:left}
 .sl button:first-child{border-top:0}.sl button.on{background:var(--sf)}
@@ -254,9 +253,8 @@ function viewToday(){
  <div><small><i style="background:var(--pro2)"></i>Protein</small><p>${fmt(pc)}<em> / ${fmt(c.protein)} g</em></p></div></div></div>`;
  h+=`<div class="card"><h2>Logged food <span style="font-weight:400">· tap to edit</span></h2>`+(es.length?
  `<div class="row hd lg"><div>Food</div><div class="c">kcal</div><div class="c">protein</div><div class="sp"></div></div>`+
- es.map(e=>`<div class="row lg"><div class="tap one" data-a="editentry" data-id="${e.id}"><b>${esc(e.name||'Quick add')}</b>${e.amount>0?`<em>${amtText(e)}</em>`:''}</div><div class="c">${fmt(e.kcal)}</div><div class="c p">${fmt(e.protein)}<small>g</small></div><button class="act bm ${S.foods.some(f=>f.id===e.foodId||(e.name&&f.name===e.name))?'on':''}" data-a="savefood" data-id="${e.id}" aria-label="Save to saved foods"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><button class="act" data-a="del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join('')+
- `<div class="row lg tot"><div>Total</div><div class="c">${fmt(kc)}</div><div class="c p">${fmt(pc)}<small>g</small></div><div class="sp"></div></div>`
- :`<p class="empty">Nothing logged yet. Tap + to add your first meal.</p>`)+`</div>`;
+ es.map(e=>`<div class="row lg"><div class="tap one" data-a="editentry" data-id="${e.id}"><b>${esc(e.name||'Quick add')}</b>${e.amount>0?`<em>${amtText(e)}</em>`:''}</div><div class="c">${fmt(e.kcal)}</div><div class="c p">${fmt(e.protein)}<small>g</small></div><button class="act bm ${S.foods.some(f=>f.id===e.foodId||(e.name&&f.name===e.name))?'on':''}" data-a="savefood" data-id="${e.id}" aria-label="Save to saved foods"><svg viewBox="0 0 24 24"><path d="M6 3.5h12a1 1 0 0 1 1 1V21l-7-4.5L5 21V4.5a1 1 0 0 1 1-1z"/></svg></button><button class="act" data-a="del" data-id="${e.id}" aria-label="Delete">×</button></div>`).join('')
+ :`<p class=\"empty\">Nothing logged yet. Tap + to add your first meal.</p>`)+`</div>`;
  return h;
 }
 function chart(){
